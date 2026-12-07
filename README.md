@@ -2,6 +2,11 @@
 
 > **Projeto da equipe:** cenário, regras de controle, alarmes e UML em
 > [docs/PROJETO.md](docs/PROJETO.md). Uso de IA registrado em [AI_LOG.md](AI_LOG.md).
+>
+> **Biblioteca JSON (C++):** [nlohmann/json](https://github.com/nlohmann/json) v3.12.0
+> (licença MIT), header único copiado do release oficial para
+> `controlador/vendor/nlohmann/json.hpp`. Não é preciso instalar nada nem alterar o
+> Makefile ou a CI; a pasta `vendor/` fica fora do relatório de cobertura.
 
 Repositório-base público: `rafaelrezo/poo-planta-controle`.
 Faça fork para desenvolver seu projeto. A planta de tanque é fornecida pronta;
