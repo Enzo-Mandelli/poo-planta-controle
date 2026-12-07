@@ -1,5 +1,8 @@
 # Planta, controlador e supervisório — starter de POO
 
+> **Projeto da equipe:** cenário, regras de controle, alarmes e UML em
+> [docs/PROJETO.md](docs/PROJETO.md). Uso de IA registrado em [AI_LOG.md](AI_LOG.md).
+
 Repositório-base público: `rafaelrezo/poo-planta-controle`.
 Faça fork para desenvolver seu projeto. A planta de tanque é fornecida pronta;
 o controlador C++ e o Streamlit são esqueletos executáveis com comportamento
