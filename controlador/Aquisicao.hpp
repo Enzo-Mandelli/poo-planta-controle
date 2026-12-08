@@ -5,9 +5,6 @@
 #include "Leitura.hpp"
 #include "Atuacao.hpp"
 
-// Fotografia validada de um ciclo da planta (o planta.json virado objeto).
-// Só é criada pelo validador; as leituras e a atuação já chegam conferidas
-// porque Leitura e Atuacao se protegem sozinhas.
 class Aquisicao{
     private:
         int versao_;                                // sempre 1
