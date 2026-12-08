@@ -1,5 +1,7 @@
 #include <iostream>
 #include <string>
+#include "vendor/nlohmann/json.hpp"
+using json = nlohmann::json;
 
 // Esqueleto executável. A aquisição, as classes e o controle são trabalho da equipe.
 // Preserve a CLI: --dados DIRETORIO --uma-vez (um ciclo, sem esperar).
