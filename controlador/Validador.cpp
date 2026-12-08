@@ -101,7 +101,7 @@ Aquisicao Validador::deJson(const json& j) {
     if (sessao.empty()) throw ErroContrato("sessao vazia");
 
     long ciclo = inteiro(j, "ciclo");
-    if (ciclo < 0) throw ErroContrato("ciclo deve ser maior que 0");
+    if (ciclo <= 0) throw ErroContrato("ciclo deve ser maior que 0");
 
     std::string timestamp = texto(j, "timestamp");
     if (!timestampValido(timestamp)) throw ErroContrato("timestamp fora do formato AAAA-MM-DDTHH:MM:SSZ");
