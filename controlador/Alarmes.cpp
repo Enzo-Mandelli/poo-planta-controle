@@ -23,9 +23,9 @@ std::optional<Alarme> RegraLimite :: avaliar(const Aquisicao& aq) const{
     //fronteira ESTRITA: exatamente no limite nao dispara (20.0 nao e "abaixo de 20")
     bool disparou;
     if(acima){
-        disparou = *valor >= limite;
+        disparou = *valor > limite;
     }else{
-        disparou = *valor <= limite;
+        disparou = *valor < limite;
     }
 
     if(disparou){
