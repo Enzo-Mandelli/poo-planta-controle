@@ -14,7 +14,7 @@ from uuid import uuid4
 
 
 def gravar_json(caminho, documento):
-    """Publica um snapshot completo no mesmo sistema de arquivos."""
+    """Publica um snapshot completo no mesmo sistema de arquivos.""" 
     caminho = Path(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     temporario = None
@@ -62,25 +62,26 @@ class Planta:
         self.atuadores = {"bomba": 0.0, "aquecedor": 0.0}
         self.motivo_seguro = motivo
 
-    def receber(self, comando):
-        if not isinstance(comando, dict):
+    def receber(self, comando): 
+        if not isinstance(comando, dict): #verifica se o objeto pode ser lido como json
             raise ValueError("comando deve ser objeto JSON")
-        if type(comando.get("versao")) is not int or comando["versao"] != 1:
+        if type(comando.get("versao")) is not int or comando["versao"] != 1: #verifica versao
             raise ValueError("versao deve ser 1")
-        if comando.get("sessao") != self.sessao:
+        if comando.get("sessao") != self.sessao: #verifica se a sessao e atual
             raise ValueError("sessao diferente da planta atual")
         identificador = comando.get("id")
-        if type(identificador) is not int or identificador <= 0:
+        if type(identificador) is not int or identificador <= 0: # verifica se o identificador é valido
             raise ValueError("id deve ser inteiro positivo")
         atuadores = comando.get("atuadores")
-        if not isinstance(atuadores, dict) or set(atuadores) != {"bomba", "aquecedor"}:
+        if not isinstance(atuadores, dict) or set(atuadores) != {"bomba", "aquecedor"}: #verifica se os atuadores são a bomba e o aquecedor
             raise ValueError("atuadores deve conter somente bomba e aquecedor")
-        if not all(numero(v, 0, 100) for v in atuadores.values()):
+        if not all(numero(v, 0, 100) for v in atuadores.values()): #verifica range dos atuadores
             raise ValueError("atuacoes devem ser numeros finitos entre 0 e 100")
-        if identificador < self.ultimo_comando:
+        if identificador < self.ultimo_comando: #verifica o id
             raise ValueError("id antigo; envie um id maior")
-        if identificador == self.ultimo_comando:
+        if identificador == self.ultimo_comando: #verifica se esta lendo arquivo antigo
             return False  # Releitura do arquivo não renova a validade do comando.
+        #atualiza os valores
         self.atuadores = dict(atuadores)
         self.ultimo_comando = identificador
         self.ciclo_comando = self.ciclo
@@ -91,23 +92,23 @@ class Planta:
     def passo(self, caminho_comando):
         self.ciclo += 1
         try:
-            with Path(caminho_comando).open(encoding="utf-8") as arquivo:
+            with Path(caminho_comando).open(encoding="utf-8") as arquivo: # tenta abrir arquivo
                 self.receber(json.load(arquivo))
-        except FileNotFoundError:
+        except FileNotFoundError: # se não der pra abrir
             self.erro_comando = "arquivo de comando ausente"
             self.seguro("sem_arquivo")
-        except (ValueError, OSError) as erro:
+        except (ValueError, OSError) as erro: #se não der pra ler 
             self.erro_comando = str(erro)
             self.seguro("comando_invalido")
         if self.ciclo - self.ciclo_comando >= self.timeout_comando:
             self.seguro("comando_expirado")
 
         # Cada passo é um ciclo simulado; o intervalo de execução apenas regula a exibição.
-        delta_nivel = 3.0 * self.atuadores["bomba"] / 100 - 1.0
+        delta_nivel = 3.0 * self.atuadores["bomba"] / 100 - 1.0 #???{
         self.nivel = min(100.0, max(0.0, self.nivel + delta_nivel + self.rng.uniform(-0.2, 0.2)))
         delta_temp = 1.5 * self.atuadores["aquecedor"] / 100 - 0.04 * (self.temperatura - 20)
         self.temperatura = min(100.0, max(0.0, self.temperatura + delta_temp + self.rng.uniform(-0.1, 0.1)))
-        instante = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        instante = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")#}???
         return {
             "versao": 1, "sessao": self.sessao, "ciclo": self.ciclo,
             "timestamp": instante,

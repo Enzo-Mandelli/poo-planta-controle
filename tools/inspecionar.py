@@ -13,9 +13,9 @@ def main():
     args = parser.parse_args()
     caminho = args.dados / args.arquivo
     try:
-        with caminho.open(encoding="utf-8") as arquivo:
+        with caminho.open(encoding="utf-8") as arquivo: # abre json
             estado = json.load(arquivo)
-        if not isinstance(estado, dict) or not isinstance(estado.get("leituras"), list):
+        if not isinstance(estado, dict) or not isinstance(estado.get("leituras"), list): #verifica errp
             raise ValueError("documento deve conter um objeto com a lista leituras")
         linhas = [f"Ciclo: {estado['ciclo']}"]
         for leitura in estado["leituras"]:
