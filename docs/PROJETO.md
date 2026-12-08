@@ -1,7 +1,9 @@
-# Projeto da equipe: cenário e UML (rascunho da etapa 00)
+# Projeto: cenário, regras e UML (versão final)
 
-Este documento descreve o cenário escolhido e o primeiro rascunho das classes.
-O UML será revisado a cada etapa e a versão final entra na etapa 04.
+Este documento descreve o cenário, as regras de controle, os alarmes, o tratamento
+de falhas e o diagrama de classes **como implementados**. O rascunho da etapa 00
+foi revisado na etapa 04 (ver "Mudanças em relação ao rascunho" na seção 3).
+Para a explicação do código em linguagem simples, veja [GUIA_DO_CODIGO.md](GUIA_DO_CODIGO.md).
 
 ## 1. Cenário
 
@@ -85,7 +87,7 @@ com dados que não validou.
 A confirmação só conta quando a planta devolve o id em `ultimo_comando` e os mesmos
 percentuais em `atuadores`. Gravar `comando_planta.json` não prova que o comando foi aplicado.
 
-## 3. Diagrama de classes (rascunho)
+## 3. Diagrama de classes
 
 O controlador gira em torno de `Controlador`, que compõe a política (Strategy),
 o avaliador de alarmes e o repositório de estado. O supervisório separa leitura,
@@ -134,15 +136,17 @@ classDiagram
         -long ultimoComando
         -optional~string~ erroComando
         -optional~string~ motivoSeguro
+        -valorDoTipo(string tipo) optional~double~
         +nivel() optional~double~
         +temperatura() optional~double~
     }
     class Leitura {
-        +string tag
-        +string tipo
-        +optional~double~ valor
-        +string unidade
-        +string status
+        -string tag
+        -string tipo
+        -string unidade
+        -string status
+        -optional~double~ valor
+        +Leitura(tag, tipo, unidade, status, valor)
         +operando() bool
     }
     class Atuacao {
@@ -152,17 +156,22 @@ classDiagram
         +bomba() double
         +aquecedor() double
     }
-    class ValidadorAquisicao {
+    class Validador {
         +deJson(json j) Aquisicao$
     }
-    class ArquivoJson {
+    class GerenciadorJson {
         +ler(path caminho) json$
         +gravarAtomico(path caminho, json j) void$
+    }
+    class Telemetria {
+        +montar(Aquisicao aq, vector~Alarme~ alarmes) json$
     }
     class Comando {
         -string sessao
         -long id
         -Atuacao atuacao
+        +getId() long
+        +getAtuacao() Atuacao
         +paraJson() json
         +confirmadoPor(Aquisicao aq) bool
     }
@@ -191,13 +200,13 @@ classDiagram
         -double limite
         -bool acima
         -string severidade
+        -string mensagem
         +avaliar(Aquisicao aq) optional~Alarme~
     }
     class Alarme {
         +string codigo
         +string mensagem
         +string severidade
-        +paraJson() json
     }
     class runtime_error
     class ErroContrato
@@ -208,10 +217,12 @@ classDiagram
     Controlador "1" *-- "1" IPoliticaControle : estratégia
     Controlador *-- AvaliadorAlarmes
     Controlador *-- RepositorioEstado
-    Controlador ..> ArquivoJson : lê e grava
-    Controlador ..> ValidadorAquisicao : valida
+    Controlador ..> GerenciadorJson : lê e grava
+    Controlador ..> Validador : valida
     Controlador ..> Comando : cria
-    ValidadorAquisicao ..> Aquisicao : cria
+    Controlador ..> Telemetria : monta
+    Telemetria ..> Alarme : serializa
+    Validador ..> Aquisicao : cria
     Aquisicao "1" *-- "2..*" Leitura
     Aquisicao *-- Atuacao : observada
     Comando *-- Atuacao : solicitada
@@ -220,8 +231,9 @@ classDiagram
     AvaliadorAlarmes ..> Alarme : produz
     runtime_error <|-- ErroContrato
     runtime_error <|-- ErroArquivo
-    ValidadorAquisicao ..> ErroContrato : lança
-    ArquivoJson ..> ErroArquivo : lança
+    Validador ..> ErroContrato : lança
+    GerenciadorJson ..> ErroArquivo : lança
+    GerenciadorJson ..> ErroContrato : lança (JSON malformado)
 ```
 
 ### Supervisório (Python)
@@ -233,7 +245,7 @@ classDiagram
         <<dataclass>>
         +str tag
         +str tipo
-        +float valor
+        +Optional~float~ valor
         +str unidade
         +str status
     }
@@ -254,6 +266,10 @@ classDiagram
         +str erro_comando
         +str motivo_seguro
         +list~Alarme~ alarmes
+        +int comando_id
+        +str politica
+        +leitura(str tipo) Leitura
+        +comando_confirmado() bool
         +de_dict(dict d) Telemetria$
     }
     class ErroTelemetria
@@ -303,6 +319,18 @@ classDiagram
 Legenda: triângulo vazado com linha tracejada = implementa interface; triângulo
 vazado com linha cheia = herança; losango cheio = composição; losango vazado =
 agregação; seta tracejada = dependência (usa, cria, lança).
+
+### Mudanças em relação ao rascunho da etapa 00
+
+| Rascunho | Implementado | Motivo |
+| --- | --- | --- |
+| `ValidadorAquisicao` | `Validador` | nome mais curto; continua sendo o único lugar com as regras do `planta.json` |
+| `ArquivoJson` | `GerenciadorJson` | mesmo papel (ler e gravar atômico); `ler` também lança `ErroContrato` para JSON malformado |
+| — | `Telemetria` (C++) | separar a montagem do `telemetria.json` do `Controlador` |
+| `Alarme::paraJson()` | removido | a serialização ficou toda em `Telemetria::montar` |
+| `Leitura` com campos públicos | campos privados + validação no construtor | uma `Leitura` inválida nunca existe |
+| `Telemetria` (Python) só com os campos da aquisição | + `comando_id`, `politica`, `leitura()`, `comando_confirmado()` | a tela mostra o pedido e se a planta o confirmou |
+| telemetria só com os campos do contrato | + `comando_solicitado {id, atuadores}` e `politica` | separar a atuação **solicitada** da **observada**, como o contrato pede |
 
 ## 4. Padrões de projeto previstos
 
